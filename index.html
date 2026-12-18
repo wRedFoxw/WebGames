@@ -76,8 +76,8 @@ const mclose=document.getElementById('mclose');
 const metaCache={};
 function host(u){try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return u}}
 function fav(u){return'https://www.google.com/s2/favicons?domain='+host(u)+'&sz=128'}
-function readCache(u){try{const r=localStorage.getItem('gm_'+host(u));return r?JSON.parse(r):null}catch(e){return null}}
-function writeCache(u,d){try{localStorage.setItem('gm_'+host(u),JSON.stringify(d))}catch(e){}}
+function readCache(u){try{const r=localStorage.getItem('gm2_'+encodeURIComponent(u));return r?JSON.parse(r):null}catch(e){return null}}
+function writeCache(u,d){try{localStorage.setItem('gm2_'+encodeURIComponent(u),JSON.stringify(d))}catch(e){}}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function card(g,i){
 const h=host(g.url);
@@ -98,29 +98,43 @@ metaCache[g.id]=d;
 const t=document.getElementById('t-'+g.id);
 const p=document.getElementById('d-'+g.id);
 const c=document.getElementById('c-'+g.id);
+const ic=document.getElementById('ic-'+g.id);
 if(t)t.textContent=d.t;
 if(p)p.textContent=d.ds;
+if(ic&&d.ic&&ic.getAttribute('src')!==d.ic){ic.onerror=function(){this.onerror=null;this.src=fav(g.url)};ic.src=d.ic}
 if(c)c.classList.toggle('loading',!!tmp);
 }
 async function fetchMeta(g){
 const c=readCache(g.url);
-if(c&&c.t){applyMeta(g,c);return}
-const d={t:host(g.url),ds:'Webgame disponible en '+host(g.url)};
-applyMeta(g,d,true);
+if(c&&c.ok&&Date.now()-(c.ts||0)<864e5){applyMeta(g,c);return}
+const d={t:host(g.url),ds:'Webgame disponible en '+host(g.url),ic:fav(g.url),ok:false};
+applyMeta(g,c&&c.ok?c:d,true);
+const px=[u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u),u=>'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(u),u=>'https://corsproxy.io/?url='+encodeURIComponent(u)];
+for(const p of px){
 try{
 const ctl=new AbortController();
-const to=setTimeout(function(){ctl.abort()},9000);
-const r=await fetch('https://api.allorigins.win/raw?url='+encodeURIComponent(g.url),{signal:ctl.signal});
+const to=setTimeout(()=>ctl.abort(),9000);
+const r=await fetch(p(g.url),{signal:ctl.signal});
 clearTimeout(to);
+if(!r.ok)continue;
 const html=await r.text();
+if(!html||html.length<60)continue;
 const doc=new DOMParser().parseFromString(html,'text/html');
-const tt=doc.querySelector('title');
-const md=doc.querySelector('meta[name="description"]')||doc.querySelector('meta[property="og:description"]');
-if(tt&&tt.textContent.trim())d.t=tt.textContent.trim().replace(/\s+/g,' ').slice(0,64);
-if(md&&md.content&&md.content.trim())d.ds=md.content.trim().replace(/\s+/g,' ').slice(0,140);
+const mc=s=>{const el=doc.querySelector(s);return el&&el.content?el.content.trim():''};
+const te=doc.querySelector('title');
+const tt=mc('meta[property="og:title"]')||mc('meta[name="application-name"]')||(te?te.textContent.trim():'');
+const md=mc('meta[name="description"]')||mc('meta[property="og:description"]');
+const il=doc.querySelector('link[rel="apple-touch-icon"]')||doc.querySelector('link[rel~="icon"]');
+if(tt)d.t=tt.replace(/\s+/g,' ').slice(0,64);
+if(md)d.ds=md.replace(/\s+/g,' ').slice(0,140);
+if(il&&il.getAttribute('href')){try{d.ic=new URL(il.getAttribute('href'),g.url).href}catch(e){}}
+d.ok=!!(tt||md);
+if(d.ok)break;
+}catch(e){}
+}
+d.ts=Date.now();
 writeCache(g.url,d);
 applyMeta(g,d);
-}catch(e){writeCache(g.url,d);applyMeta(g,d)}
 }
 function reveal(){Array.from(grid.querySelectorAll('.card')).forEach(function(c,i){setTimeout(function(){c.classList.add('ready')},60+i*70)})}
 function filter(){
