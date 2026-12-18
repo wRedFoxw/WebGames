@@ -75,67 +75,22 @@ const mopen=document.getElementById('mopen');
 const mclose=document.getElementById('mclose');
 const metaCache={};
 function host(u){try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return u}}
-function fav(u){return'https://www.google.com/s2/favicons?domain='+host(u)+'&sz=128'}
-function readCache(u){try{const r=localStorage.getItem('gm2_'+encodeURIComponent(u));return r?JSON.parse(r):null}catch(e){return null}}
-function writeCache(u,d){try{localStorage.setItem('gm2_'+encodeURIComponent(u),JSON.stringify(d))}catch(e){}}
+function favList(u){const a=[];try{const x=new URL(u);a.push(x.origin+x.pathname.replace(/[^/]*$/,'')+'favicon.ico');a.push(x.origin+'/favicon.ico')}catch(e){}const h=host(u);a.push('https://www.google.com/s2/favicons?domain='+h+'&sz=128');a.push('https://icons.duckduckgo.com/ip3/'+h+'.ico');a.push('data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 100 100\'%3E%3Crect width=\'100\' height=\'100\' rx=\'22\' fill=\'%236366f1\'/%3E%3Ccircle cx=\'50\' cy=\'50\' r=\'20\' fill=\'%23fff\'/%3E%3C/svg%3E');return a}
+window._fic=function(el){const l=(el.dataset.fl||'').split('|');const i=+(el.dataset.fi||0);if(i>=l.length){el.onerror=null;return}el.dataset.fi=i+1;el.src=l[i]};
+function readCache(u){try{const r=localStorage.getItem('gm_'+host(u));if(!r)return null;const d=JSON.parse(r);return d&&d.v===2?d:null}catch(e){return null}}
+function writeCache(u,d){try{localStorage.setItem('gm_'+host(u),JSON.stringify({t:d.t,ds:d.ds,v:2}))}catch(e){}}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-function card(g,i){
-const h=host(g.url);
-return'<article class="card" id="c-'+g.id+'" data-id="'+g.id+'">'+
-'<div class="thumb"><div class="icw"><img id="ic-'+g.id+'" src="'+fav(g.url)+'" alt="'+esc(h)+'" loading="lazy"></div><div class="badges">'+
-'<span class="bdg web"><i class="fa-solid fa-globe"></i>Navegador</span>'+
-(g.apk?'<span class="bdg apk"><i class="fa-brands fa-android"></i>APK</span>':'')+
-(g.win?'<span class="bdg win"><i class="fa-brands fa-windows"></i>Windows</span>':'')+
-'</div></div>'+
-'<div class="cbody"><h3 id="t-'+g.id+'">'+esc(h)+'</h3><p id="d-'+g.id+'">Cargando información del juego...</p>'+
-'<div class="cfoot"><button class="btn play" type="button" data-url="'+esc(g.url)+'" data-id="'+g.id+'"><i class="fa-solid fa-play"></i>Jugar</button><span class="spacer"></span>'+
-(g.apk?'<a class="btn apk" href="'+esc(g.apk)+'" target="_blank" rel="noopener" title="Descargar APK"><i class="fa-brands fa-android"></i><span>APK</span></a>':'<span class="btn apk off" title="Sin APK"><i class="fa-brands fa-android"></i><span>APK</span></span>')+
-(g.win?'<a class="btn win" href="'+esc(g.win)+'" target="_blank" rel="noopener" title="Descargar Windows"><i class="fa-brands fa-windows"></i><span>Win</span></a>':'<span class="btn win off" title="Sin Windows"><i class="fa-brands fa-windows"></i><span>Win</span></span>')+
-'</div></div></article>';
-}
+function card(g,i){const h=host(g.url);const fl=favList(g.url);const fj=esc(fl.join('|'));return'<article class="card" id="c-'+g.id+'" data-id="'+g.id+'">'+'<div class="thumb"><div class="icw"><img id="ic-'+g.id+'" src="'+esc(fl[0])+'" data-fl="'+fj+'" data-fi="1" alt="'+esc(h)+'" loading="lazy" onerror="_fic(this)"></div><div class="badges">'+'<span class="bdg web"><i class="fa-solid fa-globe"></i>Navegador</span>'+(g.apk?'<span class="bdg apk"><i class="fa-brands fa-android"></i>APK</span>':'')+(g.win?'<span class="bdg win"><i class="fa-brands fa-windows"></i>Windows</span>':'')+'</div></div>'+'<div class="cbody"><h3 id="t-'+g.id+'">'+esc(g.name||h)+'</h3><p id="d-'+g.id+'">Cargando información del juego...</p>'+'<div class="cfoot"><button class="btn play" type="button" data-url="'+esc(g.url)+'" data-id="'+g.id+'"><i class="fa-solid fa-play"></i>Jugar</button><span class="spacer"></span>'+(g.apk?'<a class="btn apk" href="'+esc(g.apk)+'" target="_blank" rel="noopener" title="Descargar APK"><i class="fa-brands fa-android"></i><span>APK</span></a>':'<span class="btn apk off" title="Sin APK"><i class="fa-brands fa-android"></i><span>APK</span></span>')+(g.win?'<a class="btn win" href="'+esc(g.win)+'" target="_blank" rel="noopener" title="Descargar Windows"><i class="fa-brands fa-windows"></i><span>Win</span></a>':'<span class="btn win off" title="Sin Windows"><i class="fa-brands fa-windows"></i><span>Win</span></span>')+'</div></div></article>'}
 function applyMeta(g,d,tmp){
 metaCache[g.id]=d;
 const t=document.getElementById('t-'+g.id);
 const p=document.getElementById('d-'+g.id);
 const c=document.getElementById('c-'+g.id);
-const ic=document.getElementById('ic-'+g.id);
 if(t)t.textContent=d.t;
 if(p)p.textContent=d.ds;
-if(ic&&d.ic&&ic.getAttribute('src')!==d.ic){ic.onerror=function(){this.onerror=null;this.src=fav(g.url)};ic.src=d.ic}
 if(c)c.classList.toggle('loading',!!tmp);
 }
-async function fetchMeta(g){
-const c=readCache(g.url);
-if(c&&c.ok&&Date.now()-(c.ts||0)<864e5){applyMeta(g,c);return}
-const d={t:host(g.url),ds:'Webgame disponible en '+host(g.url),ic:fav(g.url),ok:false};
-applyMeta(g,c&&c.ok?c:d,true);
-const px=[u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u),u=>'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(u),u=>'https://corsproxy.io/?url='+encodeURIComponent(u)];
-for(const p of px){
-try{
-const ctl=new AbortController();
-const to=setTimeout(()=>ctl.abort(),9000);
-const r=await fetch(p(g.url),{signal:ctl.signal});
-clearTimeout(to);
-if(!r.ok)continue;
-const html=await r.text();
-if(!html||html.length<60)continue;
-const doc=new DOMParser().parseFromString(html,'text/html');
-const mc=s=>{const el=doc.querySelector(s);return el&&el.content?el.content.trim():''};
-const te=doc.querySelector('title');
-const tt=mc('meta[property="og:title"]')||mc('meta[name="application-name"]')||(te?te.textContent.trim():'');
-const md=mc('meta[name="description"]')||mc('meta[property="og:description"]');
-const il=doc.querySelector('link[rel="apple-touch-icon"]')||doc.querySelector('link[rel~="icon"]');
-if(tt)d.t=tt.replace(/\s+/g,' ').slice(0,64);
-if(md)d.ds=md.replace(/\s+/g,' ').slice(0,140);
-if(il&&il.getAttribute('href')){try{d.ic=new URL(il.getAttribute('href'),g.url).href}catch(e){}}
-d.ok=!!(tt||md);
-if(d.ok)break;
-}catch(e){}
-}
-d.ts=Date.now();
-writeCache(g.url,d);
-applyMeta(g,d);
-}
+async function fetchMeta(g){const h=host(g.url);const c=readCache(g.url);if(c&&c.t){applyMeta(g,c);return}const base={t:g.name||h,ds:g.desc||'Webgame disponible en '+h};applyMeta(g,base,true);const ps=['https://api.allorigins.win/raw?url=','https://corsproxy.io/?url=','https://api.codetabs.com/v1/proxy?quest='];let html=null;for(let k=0;k<ps.length;k++){try{const ctl=new AbortController();const to=setTimeout(function(){ctl.abort()},8000);const r=await fetch(ps[k]+encodeURIComponent(g.url),{signal:ctl.signal});clearTimeout(to);if(!r.ok)continue;const t=await r.text();if(t&&t.length>80){html=t;break}}catch(e){}}if(!html){applyMeta(g,base);return}try{const doc=new DOMParser().parseFromString(html,'text/html');const tt=doc.querySelector('title');const md=doc.querySelector('meta[name="description"]')||doc.querySelector('meta[property="og:description"]');const d={t:base.t,ds:base.ds};if(tt&&!g.name){const t=tt.textContent.trim().replace(/\s+/g,' ').slice(0,64);if(t&&!/^https?:\/\//i.test(t)&&t!==h)d.t=t}if(md&&md.content&&!g.desc){const ds=md.content.trim().replace(/\s+/g,' ').slice(0,140);if(ds&&!/^https?:\/\//i.test(ds))d.ds=ds}const imp=d.t!==base.t||d.ds!==base.ds;if(imp){writeCache(g.url,d);applyMeta(g,d)}else{applyMeta(g,base)}}catch(e){applyMeta(g,base)}}
 function reveal(){Array.from(grid.querySelectorAll('.card')).forEach(function(c,i){setTimeout(function(){c.classList.add('ready')},60+i*70)})}
 function filter(){
 const q=search.value.trim().toLowerCase();
