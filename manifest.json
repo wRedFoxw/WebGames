@@ -1,0 +1,1 @@
+{"name":"WGamesPLay","short_name":"WGamesPLay","start_url":"./index.html","scope":"./","display":"standalone","background_color":"#090807","theme_color":"#090807","description":"Catálogo WebGames","icons":[{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"},{"src":"icon.svg","sizes":"512x512","type":"image/svg+xml","purpose":"maskable"}]}
